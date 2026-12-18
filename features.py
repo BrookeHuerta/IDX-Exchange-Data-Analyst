@@ -50,27 +50,63 @@ for column in numeric_columns:
 
 """
 ---------------------------------------------------------------------------------------
-3. Create engineered metrics 
+3. Create engineered metrics
 ---------------------------------------------------------------------------------------
 """
-df["PriceRatio"] = df["ClosePrice"] / df["OriginalListPrice"]
 
-df["PricePerSqFt"] = df["ClosePrice"] / df["LivingArea"]
+# Identify valid inputs for engineered metrics
+valid_close_price = df["ClosePrice"].where(
+    df["ClosePrice"] > 0
+)
 
-#Days on market already exists
+valid_original_list_price = df["OriginalListPrice"].where(
+    df["OriginalListPrice"] > 0
+)
 
-#Extract year, month, yrmo from close date
+valid_living_area = df["LivingArea"].where(
+    df["LivingArea"] > 0
+)
+
+# Calculate price ratios
+df["PriceRatio"] = (
+    valid_close_price / valid_original_list_price
+)
+
+df["CloseToOriginalListRatio"] = df["PriceRatio"]
+
+# Calculate price per square foot
+df["PricePerSqFt"] = (
+    valid_close_price / valid_living_area
+)
+
+# Extract year, month, and year-month from close date
 df["Year"] = df["CloseDate"].dt.year
 df["Month"] = df["CloseDate"].dt.month
 df["YrMo"] = df["CloseDate"].dt.strftime("%Y-%m")
 
-df["CloseToOriginalListRatio"] = (df["ClosePrice"] / df["OriginalListPrice"])
+# Calculate listing-to-contract duration
+df["ListingToContractDays"] = (
+    df["PurchaseContractDate"] - df["ListingContractDate"]
+).dt.days
 
-df["ListingToContractDays"] = (df["PurchaseContractDate"] - df["ListingContractDate"]).dt.days
+# Calculate contract-to-close duration
+df["ContractToCloseDays"] = (
+    df["CloseDate"] - df["PurchaseContractDate"]
+).dt.days
 
-df["ContractToCloseDays"] = (df["CloseDate"] - df["PurchaseContractDate"]).dt.days
-
-
+# Check for missing engineered metrics
+print("\nMissing engineered metric counts:")
+print(
+    df[
+        [
+            "PriceRatio",
+            "CloseToOriginalListRatio",
+            "PricePerSqFt",
+            "ListingToContractDays",
+            "ContractToCloseDays",
+        ]
+    ].isna().sum()
+)
 
 """
 ---------------------------------------------------------------------------------------
